@@ -1,0 +1,158 @@
+<!doctype html>
+<!-- Made by Farbod Yekta. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>RF Spectrum &amp; Antenna Propagation Workbench · ClayFolks</title>
+  <meta name="description" content="Precision RF engineering workbench: Smith chart impedance matching, antenna radiation patterns, Friis link budgets, Fresnel clearance and transmission-line attenuation.">
+  <meta name="theme-color" content="#070b12">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <style>:root { --accent: #4fd1a5; --accent-2: #9df0d2; --line: rgba(90, 210, 170, 0.20); }</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon.svg" alt="" class="brand-icon">
+      <div>
+        <p class="eyebrow">ClayFolks · Radio-Frequency Engineering &amp; Propagation Laboratory</p>
+        <h1>RF Spectrum &amp; Antenna Propagation Workbench</h1>
+      </div>
+    </div>
+    <div id="pro-slot" class="pro-slot"></div>
+  </header>
+
+  <main class="layout">
+    <div class="col">
+      <section class="panel">
+        <div class="panel-head">
+          <div><h2>Smith Chart · Impedance Matching</h2><p class="muted">Normalised impedance z = Z / Z₀ · reflection coefficient Γ = (z − 1)/(z + 1) · L-network synthesis</p></div>
+          <div class="seg" id="chart-mode"><button type="button" data-chart="z" class="active">Impedance</button><button type="button" data-chart="zy">Impedance + Admittance</button></div>
+        </div>
+        <div class="smith-row" style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(220px,0.75fr);gap:16px;align-items:start">
+          <canvas id="smith" class="plot" aria-label="Smith chart"></canvas>
+          <div>
+            <div class="grid2">
+              <label>Load R (Ω)<input type="number" id="rl" value="25" step="1" min="0.5"></label>
+              <label>Load X (Ω)<input type="number" id="xl" value="-40" step="1"></label>
+              <label>System Z₀ (Ω)<input type="number" id="z0" value="50" step="1" min="1"></label>
+              <label>Frequency (MHz)<input type="number" id="fm" value="1000" step="10" min="0.1"></label>
+            </div>
+            <div class="readout" style="grid-template-columns:1fr 1fr">
+              <div><span>|Γ| ∠ Γ</span><strong id="r-gamma">—</strong></div>
+              <div><span>VSWR</span><strong id="r-vswr">—</strong></div>
+              <div><span>Return loss</span><strong id="r-rl">—</strong></div>
+              <div><span>Mismatch loss</span><strong id="r-ml">—</strong></div>
+            </div>
+            <h3>L-Network Solutions</h3>
+            <div id="matches" class="chips" style="grid-template-columns:1fr"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div><h2>Antenna Radiation Patterns</h2><p class="muted">Normalised azimuth pattern in dB · polar and rectangular cuts</p></div>
+          <div class="seg" id="ant-kind"><button type="button" data-ant="dipole" class="active">Half-wave Dipole</button><button type="button" data-ant="yagi">Yagi-Uda</button><button type="button" data-ant="array">Phased Array</button></div>
+        </div>
+        <div class="plots2">
+          <div><p class="plot-title">Polar pattern (dB, 40 dB range)</p><canvas id="polar" class="plot" height="330"></canvas></div>
+          <div><p class="plot-title">Rectangular azimuth cut</p><canvas id="rect" class="plot" height="330"></canvas></div>
+        </div>
+        <div class="grid3">
+          <label class="slider"><span>Elements (Yagi / array)</span><output id="nelem-out">8</output><input type="range" id="nelem" min="2" max="24" step="1" value="8"></label>
+          <label class="slider"><span>Element spacing d / λ</span><output id="dsp-out">0.50</output><input type="range" id="dsp" min="0.2" max="1" step="0.01" value="0.5"></label>
+          <label class="slider"><span>Beam steering angle (°)</span><output id="steer-out">0°</output><input type="range" id="steer" min="-60" max="60" step="1" value="0"></label>
+        </div>
+        <div class="readout">
+          <div><span>Directivity (est.)</span><strong id="r-dir">—</strong></div>
+          <div><span>Half-power beamwidth</span><strong id="r-hpbw">—</strong></div>
+          <div><span>Front-to-back ratio</span><strong id="r-fb">—</strong></div>
+          <div><span>Peak direction</span><strong id="r-peak">—</strong></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><div><h2>Fresnel Zone &amp; Path Clearance Profile</h2><p class="muted">First Fresnel zone radius r₁ = 17.32·√(d₁d₂ / (f·D)) with k = 4/3 earth bulge</p></div></div>
+        <canvas id="fresnel" class="plot" height="260"></canvas>
+        <div class="grid3">
+          <label class="slider"><span>Path length (km)</span><output id="plen-out">10.0</output><input type="range" id="plen" min="1" max="50" step="0.5" value="10"></label>
+          <label class="slider"><span>TX antenna height (m)</span><output id="htx-out">30</output><input type="range" id="htx" min="3" max="120" step="1" value="30"></label>
+          <label class="slider"><span>RX antenna height (m)</span><output id="hrx-out">25</output><input type="range" id="hrx" min="3" max="120" step="1" value="25"></label>
+        </div>
+      </section>
+    </div>
+
+    <aside class="side">
+      <section class="panel">
+        <h2>Friis Link Budget</h2>
+        <div class="grid2">
+          <label>Frequency (MHz)<input type="number" id="lf" value="2400" step="10"></label>
+          <label>Distance (km)<input type="number" id="ld" value="5" step="0.1"></label>
+          <label>TX power (dBm)<input type="number" id="lp" value="20" step="1"></label>
+          <label>RX sensitivity (dBm)<input type="number" id="ls" value="-85" step="1"></label>
+          <label>TX antenna gain (dBi)<input type="number" id="lgt" value="12" step="0.5"></label>
+          <label>RX antenna gain (dBi)<input type="number" id="lgr" value="12" step="0.5"></label>
+          <label>TX cable loss (dB)<input type="number" id="llt" value="1" step="0.1"></label>
+          <label>RX cable loss (dB)<input type="number" id="llr" value="1" step="0.1"></label>
+        </div>
+        <div class="readout" style="grid-template-columns:1fr 1fr">
+          <div><span>Free-space path loss</span><strong id="r-fspl">—</strong></div>
+          <div><span>EIRP</span><strong id="r-eirp">—</strong></div>
+          <div><span>Received power</span><strong id="r-rx">—</strong></div>
+          <div><span>Fade margin</span><strong id="r-margin">—</strong></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="pro-head"><h2>Band Allocation</h2><span class="muted small">SQL band plan</span></div>
+        <label>Service<select id="bands"></select></label>
+        <table class="data" id="band-table"><thead><tr><th>Band</th><th>Range</th><th>Region</th></tr></thead><tbody></tbody></table>
+      </section>
+
+      <section class="panel">
+        <div class="pro-head"><h2>Coax &amp; Waveguide Attenuation</h2></div>
+        <div class="seg" id="line-kind"><button type="button" data-line="coax" class="active">Coaxial</button><button type="button" data-line="waveguide">Rectangular Waveguide</button></div>
+        <div class="grid2" id="coax-fields">
+          <label>Inner conductor Ø (mm)<input type="number" id="cd" value="0.9" step="0.05"></label>
+          <label>Dielectric Ø (mm)<input type="number" id="cD" value="2.95" step="0.05"></label>
+          <label>Dielectric εr<input type="number" id="ce" value="2.1" step="0.05"></label>
+          <label>Length (m)<input type="number" id="clen" value="30" step="1"></label>
+        </div>
+        <div class="grid2" id="wg-fields" hidden>
+          <label>Broad wall a (mm)<input type="number" id="wa" value="22.86" step="0.01"></label>
+          <label>Narrow wall b (mm)<input type="number" id="wb" value="10.16" step="0.01"></label>
+          <label>Frequency (GHz)<input type="number" id="wf" value="10" step="0.1"></label>
+          <label>Length (m)<input type="number" id="wlen" value="10" step="1"></label>
+        </div>
+        <div class="readout" style="grid-template-columns:1fr 1fr">
+          <div><span>Attenuation</span><strong id="r-att">—</strong></div>
+          <div><span>Total line loss</span><strong id="r-loss">—</strong></div>
+          <div><span>Characteristic / wave impedance</span><strong id="r-zc">—</strong></div>
+          <div><span>Cutoff (TE₁₀)</span><strong id="r-fc">—</strong></div>
+        </div>
+      </section>
+
+      <section class="panel pro-block" data-pro>
+        <div class="pro-head"><h2>Link-Budget Export</h2><span class="pro-tag">PRO</span></div>
+        <p class="muted">Export the link budget, matching solutions, pattern metrics and line losses.</p>
+        <div class="row">
+          <button type="button" class="btn" id="export-csv">Export CSV</button>
+          <button type="button" class="btn" id="export-json">Export JSON</button>
+          <button type="button" class="btn small pro-unlock-inline">Unlock Pro</button>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="footer">Copyright (c) 2026 ClayFolks · Runs offline in your browser · Engineering estimates; confirm with measured antenna and propagation data.</footer>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="license-core.js"></script>
+  <script src="pro-gate.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
